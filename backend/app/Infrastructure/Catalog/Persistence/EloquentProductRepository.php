@@ -7,6 +7,7 @@ use App\Domain\Catalog\Product;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
 use App\Domain\Catalog\Exceptions\ProductHasOrdersException;
+use App\Domain\Catalog\Exceptions\VariantHasOrdersException;
 
 class EloquentProductRepository implements ProductRepositoryInterface
 {
@@ -47,6 +48,35 @@ class EloquentProductRepository implements ProductRepositoryInterface
         $model = ProductModel::findOrFail($id);
         $model->update($data);
         return ProductMapper::toDomain($model->fresh('variants'));
+    }
+
+    public function syncVariants(int $productId, array $variants): void
+    {
+        $keptIds = array_values(array_filter(array_map(fn (array $v) => $v['id'] ?? null, $variants)));
+
+        // Suppression des variantes retirées. Une variante commandée est protégée
+        // par la clé étrangère order_items.variant_id (code PostgreSQL 23503).
+        $removed = ProductVariantModel::where('product_id', $productId)->whereNotIn('id', $keptIds)->get();
+        foreach ($removed as $variant) {
+            try {
+                $variant->delete();
+            } catch (QueryException $e) {
+                if ($e->getCode() === '23503') {
+                    throw new VariantHasOrdersException($variant->label, $variant->value);
+                }
+                throw $e;
+            }
+        }
+
+        foreach ($variants as $v) {
+            $attributes = ['label' => $v['label'], 'value' => $v['value'], 'stock' => (int) $v['stock']];
+
+            if (!empty($v['id'])) {
+                ProductVariantModel::where('product_id', $productId)->where('id', $v['id'])->update($attributes);
+            } else {
+                ProductVariantModel::create($attributes + ['product_id' => $productId]);
+            }
+        }
     }
 
     public function publish(int $id): Product

@@ -58,7 +58,7 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([productRepository.findAll(), orderRepository.findAll()]).then(
+    Promise.all([productRepository.findAllForAdmin(), orderRepository.findAll()]).then(
       ([prods, ords]) => {
         setProducts(prods);
         setOrders(ords);

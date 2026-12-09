@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/admin/ui/empty-state";
 import { SkeletonTable } from "@/components/admin/ui/skeleton-table";
 import { toast } from "sonner";
 import Image from "next/image";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 // Composant pour l'édition rapide du stock
@@ -23,6 +24,25 @@ function InlineStockEdit({
   const [isEditing, setIsEditing] = useState(false);
   const [value, setValue] = useState(product.stock.toString());
   const [loading, setLoading] = useState(false);
+
+  // Avec des tailles, le stock est la somme des variantes (calculée côté serveur) :
+  // il se modifie taille par taille dans la fiche produit, pas ici.
+  if (product.variants && product.variants.length > 0) {
+    return (
+      <div className="flex flex-col gap-1">
+        <span className="font-medium tabular-nums text-slate-900">{product.stock}</span>
+        <span className="text-xs text-slate-500">
+          {product.variants.map((v) => `${v.value} : ${v.stock ?? 0}`).join(" · ")}
+        </span>
+        <Link
+          href={`/admin/produits/${product.id}/modifier`}
+          className="text-xs font-medium text-slate-700 underline underline-offset-2 hover:text-slate-900"
+        >
+          Modifier les tailles
+        </Link>
+      </div>
+    );
+  }
 
   const handleSave = async () => {
     const numValue = parseInt(value, 10);
@@ -118,7 +138,7 @@ export default function StockPage() {
   const [filterStock, setFilterStock] = useState<"all" | "low" | "out">("all");
 
   const loadData = useCallback(async () => {
-    const prods = await productRepository.findAll();
+    const prods = await productRepository.findAllForAdmin(); // brouillons compris : leur stock compte aussi
     setProducts(prods);
     setLoading(false);
   }, []);

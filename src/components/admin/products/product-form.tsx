@@ -162,7 +162,7 @@ export function ProductForm({
       isNew: values.isNew,
       images,
       variants: values.variants.map((v): ProductVariant => ({
-        id: v.id || v.value.toLowerCase(),
+        id: v.id, // vide pour une nouvelle variante : le serveur la créera
         label: v.label,
         value: v.value,
         stock: Number(v.stock),

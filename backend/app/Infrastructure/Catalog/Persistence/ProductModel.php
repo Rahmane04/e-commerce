@@ -20,6 +20,7 @@ class ProductModel extends Model
 
     public function variants()
     {
-        return $this->hasMany(ProductVariantModel::class, 'product_id');
+        // Tri par id : les variantes gardent leur ordre de création (S, M, L…) d'une lecture à l'autre.
+        return $this->hasMany(ProductVariantModel::class, 'product_id')->orderBy('id');
     }
 }

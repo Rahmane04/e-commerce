@@ -103,8 +103,14 @@ export default function CategoriesPage() {
     const swapIndex = direction === "up" ? index - 1 : index + 1;
     if (swapIndex < 0 || swapIndex >= newCats.length) return;
     [newCats[index], newCats[swapIndex]] = [newCats[swapIndex], newCats[index]];
-    setCategories(newCats);
-    toast.success("Ordre mis à jour");
+    setCategories(newCats); // affichage immédiat, puis enregistrement côté serveur
+    try {
+      await productRepository.reorderCategories(newCats.map((c) => c.slug));
+      toast.success("Ordre enregistré");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "L'ordre n'a pas pu être enregistré.");
+      load(); // on revient à l'ordre réel du serveur
+    }
   };
 
   const inputClass = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-slate-400 focus:outline-none";

@@ -10,7 +10,7 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
 {
     public function findAll(): array
     {
-        return CategoryModel::orderBy('display_order')->get()
+        return CategoryModel::orderBy('display_order')->orderBy('id')->get()
             ->map(fn ($m) => CategoryMapper::toDomain($m))->all();
     }
 

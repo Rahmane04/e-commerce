@@ -15,9 +15,16 @@ class CreateCategoryUseCase
             'slug' => $this->generateUniqueSlug($command->name),
             'name' => $command->name,
             'description' => $command->description,
-            'display_order' => $command->displayOrder,
+            // Sans rang fourni, la nouvelle catégorie se place après ses sœurs (et non en tête avec 0).
+            'display_order' => $command->displayOrder > 0 ? $command->displayOrder : $this->nextDisplayOrder($command->parentId),
             'parent_id' => $command->parentId,
         ]);
+    }
+
+    private function nextDisplayOrder(?int $parentId): int
+    {
+        $siblings = array_filter($this->repository->findAll(), fn (Category $c) => $c->parentId === $parentId);
+        return max([0, ...array_map(fn (Category $c) => $c->displayOrder, $siblings)]) + 1;
     }
 
     private function generateUniqueSlug(string $name): string

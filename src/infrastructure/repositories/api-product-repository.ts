@@ -174,14 +174,22 @@ export class ApiProductRepository implements ProductRepository {
     if (patch.description !== undefined) body.description = patch.description;
     if (patch.categorySlug !== undefined) body.category_id = await this.resolveCategoryId(patch.categorySlug, patch.subcategorySlug);
     if (patch.priceCents !== undefined) body.price_cents = patch.priceCents;
-    if (patch.compareAtPriceCents !== undefined) body.compare_at_price_cents = patch.compareAtPriceCents;
+    // Clé présente mais vide = retirer le prix barré (null) ; clé absente = ne pas y toucher.
+    if ("compareAtPriceCents" in patch) body.compare_at_price_cents = patch.compareAtPriceCents ?? null;
     if (patch.stock !== undefined) body.stock = patch.stock;
     if (patch.images !== undefined) body.images = patch.images.map((i) => i.url);
     if (patch.featured !== undefined) body.featured = patch.featured;
     if (patch.isNew !== undefined) body.is_new = patch.isNew;
-    // Note : la modification des variantes n'est pas encore câblée côté API —
-    // le endpoint PATCH /products/{id} actuel ne touche que les champs scalaires.
-    // À traiter dans un endpoint dédié si le besoin se confirme côté admin.
+    // Liste complète des variantes : id = variante existante, sans id = nouvelle,
+    // absente de la liste = supprimée côté serveur.
+    if (patch.variants !== undefined) {
+      body.variants = patch.variants.map((v) => ({
+        id: v.id ? Number(v.id) : null,
+        label: v.label,
+        value: v.value,
+        stock: v.stock ?? 0,
+      }));
+    }
 
     await authedFetch(`/products/${id}`, { method: "PATCH", body: JSON.stringify(body) });
     return (await this.findById(id))!;
@@ -218,6 +226,18 @@ export class ApiProductRepository implements ProductRepository {
     });
     const updated = await res.json();
     return { slug: updated.slug, name: updated.name, description: patch.description };
+  }
+
+  /** Enregistre l'ordre d'affichage : la catégorie à l'index i reçoit le rang i + 1. */
+  async reorderCategories(slugs: string[]): Promise<void> {
+    await Promise.all(
+      slugs.map((slug, i) =>
+        authedFetch(`/categories/${slug}`, {
+          method: "PATCH",
+          body: JSON.stringify({ display_order: i + 1 }),
+        }),
+      ),
+    );
   }
 
   async deleteCategory(slug: string): Promise<void> {
