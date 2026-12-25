@@ -11,13 +11,13 @@ class UpdateProductRequest extends FormRequest
     {
         return [
             'name' => ['sometimes', 'string', 'max:255'],
-            'description' => ['sometimes', 'string'],
+            'description' => ['sometimes', 'string', 'max:5000'],
             'category_id' => ['sometimes', 'integer', 'exists:categories,id'],
             'price_cents' => ['sometimes', 'integer', 'min:0'],
             'compare_at_price_cents' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'stock' => ['sometimes', 'integer', 'min:0'],
-            'images' => ['sometimes', 'array'],
-            'images.*' => ['string'],
+            'images' => ['sometimes', 'array', 'max:10'],
+            'images.*' => ['string', 'url', 'max:2048'],
             'featured' => ['sometimes', 'boolean'],
             'is_new' => ['sometimes', 'boolean'],
             // La liste complète des variantes : celles qui manquent seront supprimées.

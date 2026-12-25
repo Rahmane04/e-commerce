@@ -1,9 +1,9 @@
 /**
  * Règle du téléphone sénégalais, miroir de PlaceOrderRequest côté Laravel
  * (le serveur reste l'autorité ; cette copie sert à afficher l'erreur tout de suite).
- * Préfixes acceptés : mobiles 70, 75, 76, 77, 78 et fixes 33.
+ * Préfixes acceptés : tous les mobiles 7X et les fixes 33.
  */
-const SENEGAL_PHONE = /^(?:\+221|00221|221)?((?:7[05678]|33)\d{7})$/;
+const SENEGAL_PHONE = /^(?:\+221|00221|221)?((?:7\d|33)\d{7})$/;
 
 /** Retourne le numéro au format +221XXXXXXXXX, ou null s'il n'est pas reconnu. */
 export function normalizeSenegalPhone(raw: string): string | null {

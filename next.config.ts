@@ -9,24 +9,37 @@ const nextConfig: NextConfig = {
     // Autorisé uniquement en développement, jamais en production.
     dangerouslyAllowLocalIP: isDev,
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "picsum.photos",
-      },
-      {
-        // Photos uploadées via Laravel (php artisan storage:link).
-        // À remplacer par l'URL du stockage objet en production.
-        protocol: "http",
-        hostname: "localhost",
-        port: "8000",
-        pathname: "/storage/**",
-      },
+      // Images de développement (seeder picsum, stockage local Laravel) : jamais en production.
+      ...(isDev
+        ? [
+            { protocol: "https" as const, hostname: "picsum.photos" },
+            { protocol: "http" as const, hostname: "localhost", port: "8000", pathname: "/storage/**" },
+          ]
+        : []),
       {
         protocol: "https",
         hostname: "res.cloudinary.com",
         pathname: "/scmnltzx/**",
       },
     ],
+  },
+  // En-têtes de sécurité sur toutes les pages.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // Interdit d'afficher le site dans une iframe d'un autre site (clickjacking sur l'admin).
+          { key: "X-Frame-Options", value: "DENY" },
+          // Le navigateur ne devine pas le type d'un fichier : il suit le Content-Type.
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          // Les sites externes ne reçoivent que le domaine d'origine, pas l'URL complète.
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // Caméra, micro et géolocalisation désactivés : le site n'en a pas besoin.
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
   },
 };
 

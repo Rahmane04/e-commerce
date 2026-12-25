@@ -14,13 +14,13 @@ class CreateProductRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'description' => ['required', 'string'],
+            'description' => ['required', 'string', 'max:5000'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'price_cents' => ['required', 'integer', 'min:0'],
             'compare_at_price_cents' => ['nullable', 'integer', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
-            'images' => ['nullable', 'array'],
-            'images.*' => ['string'],
+            'images' => ['nullable', 'array', 'max:10'],
+            'images.*' => ['string', 'url', 'max:2048'],
             'featured' => ['boolean'],
             'is_new' => ['boolean'],
             'variants' => ['nullable', 'array'],

@@ -58,7 +58,7 @@ class CategoryController extends Controller
 
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'description' => ['sometimes', 'nullable', 'string'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'display_order' => ['sometimes', 'integer', 'min:0'],
         ]);
 
