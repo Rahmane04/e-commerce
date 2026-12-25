@@ -9,9 +9,6 @@ import {
   ShoppingCart,
   Users,
   Warehouse,
-  Percent,
-  BarChart2,
-  Settings,
   X,
   ChevronRight,
 } from "lucide-react";
@@ -29,9 +26,8 @@ const NAV_ITEMS = [
   { label: "Commandes", href: "/admin/commandes", icon: ShoppingCart },
   { label: "Clients", href: "/admin/clients", icon: Users },
   { label: "Stock", href: "/admin/stock", icon: Warehouse },
-  { label: "Promotions", href: "/admin/promotions", icon: Percent },
-  { label: "Statistiques", href: "/admin/statistiques", icon: BarChart2 },
-  { label: "Paramètres", href: "/admin/parametres", icon: Settings },
+  // V1 : Promotions, Statistiques et Paramètres sont retirés du menu car encore fictifs
+  // (données mockées, rien n'est enregistré). Leurs pages restent dans le code pour la V2.
 ];
 
 interface AdminSidebarProps {

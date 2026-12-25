@@ -33,4 +33,6 @@ export interface ProductRepository {
   createCategory(category: Category): Promise<Category>;
   updateCategory(slug: string, patch: Partial<Category>): Promise<Category>;
   deleteCategory(slug: string): Promise<void>;
+  /** Enregistre l'ordre d'affichage des catégories (rang = position dans la liste). */
+  reorderCategories(slugs: string[]): Promise<void>;
 }

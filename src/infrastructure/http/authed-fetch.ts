@@ -16,6 +16,25 @@ function resolveApiUrl(): string {
 
 export const API_URL = resolveApiUrl();
 
+/**
+ * Délai maximum d'un appel à l'API. Sans lui, un backend qui ne répond plus
+ * (serveur en panne ou en cours de redémarrage) bloque les pages indéfiniment
+ * au lieu d'afficher la page d'erreur.
+ */
+const API_TIMEOUT_MS = 30_000;
+
+/** fetch avec délai maximum ; un dépassement devient une ApiError lisible (504). */
+async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, signal: init.signal ?? AbortSignal.timeout(API_TIMEOUT_MS) });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "TimeoutError") {
+      throw new ApiError("Le serveur ne répond pas pour le moment. Réessayez dans quelques instants.", 504);
+    }
+    throw err;
+  }
+}
+
 export class ApiError extends Error {
   constructor(message: string, public readonly status: number) {
     super(message);
@@ -30,7 +49,7 @@ export async function authedFetch(path: string, init: RequestInit = {}): Promise
   // (avec la frontière multipart) : on ne le force donc pas.
   const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
 
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetchWithTimeout(`${API_URL}${path}`, {
     ...init,
     headers: {
       Accept: "application/json",
@@ -55,7 +74,7 @@ export async function authedFetch(path: string, init: RequestInit = {}): Promise
 
 /** Requête publique : sans token d'authentification (ex: création de commande, consultation catalogue). */
 export async function publicFetch(path: string, init: RequestInit = {}): Promise<Response> {
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetchWithTimeout(`${API_URL}${path}`, {
     ...init,
     headers: {
       Accept: "application/json",

@@ -162,11 +162,14 @@ class ProductController extends Controller
             description: $request->input('description'),
             categoryId: $request->has('category_id') ? (int) $request->integer('category_id') : null,
             priceCents: $request->has('price_cents') ? (int) $request->integer('price_cents') : null,
-            compareAtPriceCents: $request->has('compare_at_price_cents') ? (int) $request->integer('compare_at_price_cents') : null,
+            compareAtPriceCents: $request->filled('compare_at_price_cents') ? (int) $request->integer('compare_at_price_cents') : null,
             stock: $request->has('stock') ? (int) $request->integer('stock') : null,
             images: $request->input('images'),
             featured: $request->has('featured') ? $request->boolean('featured') : null,
             isNew: $request->has('is_new') ? $request->boolean('is_new') : null,
+            // Clé envoyée à null = retirer le prix barré ; clé absente = ne pas y toucher.
+            removeCompareAtPrice: $request->exists('compare_at_price_cents') && !$request->filled('compare_at_price_cents'),
+            variants: $request->exists('variants') ? $request->input('variants', []) : null,
         );
 
         $product = $useCase->execute($command);

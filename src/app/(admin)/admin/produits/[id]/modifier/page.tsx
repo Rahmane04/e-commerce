@@ -31,7 +31,8 @@ export default function ModifierProduitPage() {
       toast.success("Produit mis à jour !");
       router.push("/admin/produits");
     } catch (err) {
-      toast.error("Erreur lors de la mise à jour.");
+      // Le serveur explique le refus (ex : taille déjà commandée) : on affiche son message.
+      toast.error(err instanceof Error ? err.message : "Erreur lors de la mise à jour.");
       console.error(err);
     } finally {
       setSaving(false);
