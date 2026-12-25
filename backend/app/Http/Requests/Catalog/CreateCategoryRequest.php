@@ -14,7 +14,7 @@ class CreateCategoryRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
+            'description' => ['nullable', 'string', 'max:1000'],
             'display_order' => ['nullable', 'integer', 'min:0'],
             'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
         ];
