@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/site";
 import { productRepository } from "@/infrastructure/repositories/api-product-repository";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.linguerebi.sn";
+  const siteUrl = SITE_URL;
 
   const [categories, products] = await Promise.all([
     productRepository.findCategories().catch(() => []),

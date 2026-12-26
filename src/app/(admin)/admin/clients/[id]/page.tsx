@@ -95,7 +95,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
     );
   }
 
-  const wpMessage = encodeURIComponent(`Bonjour ${profile.fullName}, La Boutique...`);
+  const wpMessage = encodeURIComponent(`Bonjour ${profile.fullName}, ici Lingère Bi By Dié Dié. `);
 
   return (
     <div className="flex flex-col gap-6">

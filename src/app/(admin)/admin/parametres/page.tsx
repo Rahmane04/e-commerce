@@ -77,7 +77,7 @@ export default function ParametresPage() {
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div className="sm:col-span-2">
                     <label className={labelClass}>Nom de la boutique</label>
-                    <input type="text" defaultValue="La Boutique" className={inputClass} />
+                    <input type="text" defaultValue="Lingère Bi By Dié Dié" className={inputClass} />
                   </div>
                   <div className="sm:col-span-2">
                     <label className={labelClass}>Description courte</label>
