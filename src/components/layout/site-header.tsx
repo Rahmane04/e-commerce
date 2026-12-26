@@ -23,8 +23,8 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 
-const LOGO_URL =
-  "https://id-preview--89fb583a-6b7f-4f84-82a4-5d90f9dc2778.lovable.app/__l5e/assets-v1/22829d72-7d03-43dd-aff0-1753c7284d82/logo-lingerie.png";
+// Logo servi par le site lui-même (public/), et non plus depuis une URL externe de prévisualisation.
+const LOGO_URL = "/images/brand/logo.webp";
 
 const DEFAULT_CATEGORIES: { name: string; slug: string }[] = [
   { name: "Vêtements", slug: "vetements" },

@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { CookieConsent } from "@/components/layout/cookie-consent";
 import { Toaster } from "sonner";
 import { productRepository } from "@/infrastructure/repositories/api-product-repository";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 // Display face: Playfair Display for elegant headings
 const playfair = Playfair_Display({
@@ -22,8 +23,8 @@ const inter = Inter({
   weight: ["400", "500", "600", "700"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.linguerebi.sn"; // TODO: remplacer par l'URL de production
-const siteName = "La Boutique"; // TODO: remplacer par le nom de la marque
+const siteUrl = SITE_URL;
+const siteName = SITE_NAME;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -32,14 +33,14 @@ export const metadata: Metadata = {
     template: `%s — ${siteName}`,
   },
   description:
-    "Boutique en ligne de vêtements, lingerie, linge de maison, encens et accessoires. Une sélection pensée pour votre quotidien.",
+    "Vêtements, lingerie, linge de maison, encens et accessoires au Sénégal. Commandez en ligne et finalisez sur WhatsApp.",
   openGraph: {
     type: "website",
     locale: "fr_SN",
     siteName,
     title: `${siteName} — Mode, maison & lingerie`,
     description:
-      "Boutique en ligne de vêtements, lingerie, linge de maison, encens et accessoires.",
+      "Vêtements, lingerie, linge de maison, encens et accessoires au Sénégal.",
   },
   twitter: {
     card: "summary_large_image",

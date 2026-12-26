@@ -14,7 +14,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "Administration — La Boutique",
+    default: "Administration — Lingère Bi By Dié Dié",
     template: "%s — Admin",
   },
   robots: {
