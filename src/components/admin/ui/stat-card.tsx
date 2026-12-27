@@ -33,21 +33,21 @@ export function StatCard({
   return (
     <div
       className={cn(
-        "rounded-lg border border-slate-200 bg-white p-5 shadow-sm",
+        "rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5",
         className,
       )}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-slate-500">{title}</p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">
+          <p className="text-xs font-medium text-slate-500 sm:text-sm">{title}</p>
+          <p className="mt-1 text-xl font-semibold text-slate-900 tabular-nums sm:text-2xl">
             {value}
           </p>
           {subtitle && (
             <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>
           )}
           {trend && (
-            <div className="mt-2 flex items-center gap-1">
+            <div className="mt-2 flex flex-wrap items-center gap-x-1">
               <span
                 className={cn(
                   "text-xs font-medium",
@@ -61,7 +61,7 @@ export function StatCard({
             </div>
           )}
         </div>
-        <div className={cn("rounded-lg p-2.5", accentColors[accent])}>
+        <div className={cn("hidden rounded-lg p-2.5 sm:block", accentColors[accent])}>
           <Icon className="h-5 w-5" />
         </div>
       </div>

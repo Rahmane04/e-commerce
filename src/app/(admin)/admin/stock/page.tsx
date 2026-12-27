@@ -62,6 +62,7 @@ function InlineStockEdit({
       setIsEditing(false);
     } catch (err) {
       // Revert if error
+      toast.error(err instanceof Error ? err.message : "Mise à jour du stock impossible.");
       setValue(product.stock.toString());
     } finally {
       setLoading(false);
@@ -78,10 +79,11 @@ function InlineStockEdit({
       <div className="flex items-center gap-2">
         <input
           type="number"
+          inputMode="numeric"
           min="0"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          className="w-20 rounded-md border border-slate-300 px-2 py-1 text-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
+          className="w-20 rounded-md border border-slate-300 px-2 py-2 text-base md:py-1 md:text-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
           autoFocus
           onKeyDown={(e) => {
             if (e.key === "Enter") handleSave();
@@ -92,14 +94,16 @@ function InlineStockEdit({
         <button
           onClick={handleSave}
           disabled={loading}
-          className="rounded p-1 text-emerald-600 hover:bg-emerald-50 disabled:opacity-50"
+          aria-label="Enregistrer le stock"
+          className="rounded p-2.5 text-emerald-600 md:p-1 hover:bg-emerald-50 disabled:opacity-50"
         >
           <Check className="h-4 w-4" />
         </button>
         <button
           onClick={handleCancel}
           disabled={loading}
-          className="rounded p-1 text-slate-400 hover:bg-slate-100 disabled:opacity-50"
+          aria-label="Annuler"
+          className="rounded p-2.5 text-slate-400 md:p-1 hover:bg-slate-100 disabled:opacity-50"
         >
           <X className="h-4 w-4" />
         </button>
@@ -124,7 +128,7 @@ function InlineStockEdit({
       >
         {product.stock}
       </span>
-      <span className="text-xs text-slate-400 opacity-0 transition-opacity group-hover:opacity-100 border-b border-dashed border-slate-400">
+      <span className="text-xs text-slate-400 transition-opacity md:opacity-0 md:group-hover:opacity-100 border-b border-dashed border-slate-400">
         Modifier
       </span>
     </div>
@@ -171,7 +175,7 @@ export default function StockPage() {
 
   const columns: ColumnDef<Product>[] = [
     {
-      key: "product",
+      key: "name",
       header: "Produit",
       sortable: true,
       render: (p) => (
@@ -218,7 +222,7 @@ export default function StockPage() {
     },
     {
       key: "stock",
-      header: "Quantité (cliquer pour modifier)",
+      header: "Quantité",
       sortable: true,
       render: (p) => <InlineStockEdit product={p} onSave={handleUpdateStock} />,
     },

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Search, Filter } from "lucide-react";
 import { orderRepository } from "@/infrastructure/repositories/api-order-repository";
-import { Order, OrderStatus } from "@/domain/order/order";
+import { Order, OrderStatus, ORDER_STATUS_LABELS } from "@/domain/order/order";
 import { OrderStatusBadge } from "@/components/admin/ui/status-badge";
 import { EmptyState } from "@/components/admin/ui/empty-state";
 import { SkeletonTable } from "@/components/admin/ui/skeleton-table";
@@ -21,8 +21,10 @@ function formatDate(iso: string) {
 
 const STATUS_OPTIONS: { value: "all" | OrderStatus; label: string }[] = [
   { value: "all", label: "Tous les statuts" },
-  { value: "en_attente", label: "En attente" },
-  { value: "livree", label: "Livrée" },
+  ...(Object.entries(ORDER_STATUS_LABELS) as [OrderStatus, string][]).map(([value, label]) => ({
+    value,
+    label,
+  })),
 ];
 
 export default function CommandesPage() {
@@ -97,7 +99,37 @@ export default function CommandesPage() {
       ) : filtered.length === 0 ? (
         <EmptyState icon={ShoppingCart} title="Aucune commande trouvée" description="Modifiez vos filtres pour voir d'autres commandes." />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200">
+        <>
+        {/* Cartes — téléphone */}
+        <ul className="flex flex-col gap-3 md:hidden">
+          {filtered.map((order) => (
+            <li key={order.id}>
+              <Link
+                href={`/admin/commandes/${order.id}`}
+                className="block rounded-lg border border-slate-200 bg-white p-4 shadow-sm active:bg-slate-50"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-slate-900">{order.customer.fullName}</p>
+                    <p className="text-xs text-slate-400">
+                      {[order.customer.city, formatDate(order.createdAt)].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
+                  <OrderStatusBadge status={order.status} />
+                </div>
+                <div className="mt-3 flex items-center justify-between">
+                  <span className="font-mono text-xs text-slate-400">{order.id}</span>
+                  <span className="font-semibold tabular-nums text-slate-900">
+                    {formatFCFA(order.totalCents)}
+                  </span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+
+        {/* Tableau — à partir de md */}
+        <div className="hidden overflow-x-auto rounded-lg border border-slate-200 md:block">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50">
@@ -137,6 +169,7 @@ export default function CommandesPage() {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );
