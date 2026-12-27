@@ -6,6 +6,10 @@ RUN apt-get update \
     && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/*
 
+# L'image officielle n'a pas de php.ini : PHP plafonne alors les envois à 2 Mo,
+# sous la limite de 5 Mo validée par UploadImageRequest.
+RUN printf 'upload_max_filesize=6M\npost_max_size=8M\n' > /usr/local/etc/php/conf.d/uploads.ini
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public

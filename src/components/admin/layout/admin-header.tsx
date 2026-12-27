@@ -55,7 +55,7 @@ export function AdminHeader() {
         <div className="flex items-center gap-3">
           <button
             onClick={() => setDrawerOpen(true)}
-            className="rounded-md p-1.5 text-slate-500 transition-colors hover:bg-slate-100 lg:hidden"
+            className="rounded-md p-2.5 text-slate-500 transition-colors hover:bg-slate-100 lg:hidden"
             aria-label="Ouvrir le menu"
           >
             <Menu className="h-5 w-5" />

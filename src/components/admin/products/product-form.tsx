@@ -6,8 +6,9 @@ import { toast } from "sonner";
 import { Product, ProductVariant, ProductImage } from "@/domain/product/product";
 import { productRepository } from "@/infrastructure/repositories/api-product-repository";
 import { uploadProductImage } from "@/infrastructure/http/upload-image";
+import { compressImage } from "@/infrastructure/image/compress-image";
 import { Category } from "@/domain/product/category";
-import { Plus, Trash2, AlertCircle, Upload, Loader2 } from "lucide-react";
+import { Plus, Trash2, AlertCircle, Upload, Loader2, Camera } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type FormValues = {
@@ -116,20 +117,21 @@ export function ProductForm({
     if (hasVariants) setValue("stock", variantsStockSum);
   }, [hasVariants, variantsStockSum, setValue]);
 
-  const handleFileChange = async (index: number, file: File | undefined) => {
-    if (!file) return;
-
-    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-      toast.error("Format non pris en charge (JPG, PNG ou WebP uniquement).");
-      return;
-    }
-    if (file.size > MAX_IMAGE_SIZE) {
-      toast.error("Photo trop lourde (5 Mo maximum).");
-      return;
-    }
+  const handleFileChange = async (index: number, original: File | undefined) => {
+    if (!original) return;
 
     setUploadingIndex(index);
     try {
+      // Réduite d'abord (photo d'appareil = plusieurs Mo), validée ensuite sur le fichier réellement envoyé.
+      const file = await compressImage(original);
+      if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+        toast.error("Format non pris en charge (JPG, PNG ou WebP uniquement).");
+        return;
+      }
+      if (file.size > MAX_IMAGE_SIZE) {
+        toast.error("Photo trop lourde (5 Mo maximum).");
+        return;
+      }
       const url = await uploadProductImage(file);
       setValue(`images.${index}.url`, url, { shouldDirty: true });
     } catch (err) {
@@ -171,7 +173,7 @@ export function ProductForm({
     return onSubmit(data);
   };
 
-  const inputClass = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-100";
+  const inputClass = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-100";
   const labelClass = "block text-sm font-medium text-slate-700";
 
   return (
@@ -269,20 +271,19 @@ export function ProductForm({
 
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-within:ring-2 focus-within:ring-slate-300">
-                          {isUploading ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <Upload className="h-3.5 w-3.5" />
+                        {/* Appareil photo — téléphone uniquement (capture ouvre directement la caméra arrière) */}
+                        <label
+                          className={cn(
+                            "inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2.5 text-xs font-medium text-white focus-within:ring-2 focus-within:ring-slate-300 sm:hidden",
+                            isUploading && "pointer-events-none opacity-50",
                           )}
-                          {isUploading
-                            ? "Envoi…"
-                            : currentUrl
-                              ? "Remplacer la photo"
-                              : "Choisir une photo"}
+                        >
+                          <Camera className="h-4 w-4" />
+                          Prendre une photo
                           <input
                             type="file"
-                            accept={ACCEPTED_IMAGE_TYPES.join(",")}
+                            accept="image/*"
+                            capture="environment"
                             className="sr-only"
                             disabled={isUploading}
                             onChange={(e) => {
@@ -291,8 +292,40 @@ export function ProductForm({
                             }}
                           />
                         </label>
-                        <span className="text-[11px] text-slate-400">
-                          JPG, PNG ou WebP · 5 Mo max
+                        <label
+                          className={cn(
+                            "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-within:ring-2 focus-within:ring-slate-300 sm:py-1.5",
+                            isUploading && "pointer-events-none opacity-50",
+                          )}
+                        >
+                          {isUploading ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="h-3.5 w-3.5" />
+                          )}
+                          {isUploading ? (
+                            "Envoi…"
+                          ) : (
+                            <>
+                              <span className="sm:hidden">Galerie</span>
+                              <span className="hidden sm:inline">
+                                {currentUrl ? "Remplacer la photo" : "Choisir une photo"}
+                              </span>
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="sr-only"
+                            disabled={isUploading}
+                            onChange={(e) => {
+                              handleFileChange(i, e.target.files?.[0]);
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                        <span className="hidden text-[11px] text-slate-400 sm:inline">
+                          JPG, PNG ou WebP · réduite automatiquement
                         </span>
                       </div>
 
@@ -347,14 +380,14 @@ export function ProductForm({
               <p className="text-xs text-slate-400">Aucune variante — stock global uniquement.</p>
             ) : (
               <div className="flex flex-col gap-2">
-                <div className="grid grid-cols-4 gap-2 text-xs font-medium text-slate-500">
+                <div className="grid grid-cols-[1fr_1fr_4.5rem_2.5rem] gap-2 text-xs font-medium text-slate-500">
                   <span>Type</span>
                   <span>Valeur</span>
                   <span>Stock</span>
                   <span />
                 </div>
                 {variantFields.map((field, i) => (
-                  <div key={field.id} className="grid grid-cols-4 items-start gap-2">
+                  <div key={field.id} className="grid grid-cols-[1fr_1fr_4.5rem_2.5rem] items-start gap-2">
                     <div>
                       <input
                         type="text"
@@ -377,6 +410,7 @@ export function ProductForm({
                     </div>
                     <input
                       type="number"
+                      inputMode="numeric"
                       min={0}
                       {...register(`variants.${i}.stock`, { valueAsNumber: true })}
                       className={cn(inputClass)}
@@ -385,7 +419,7 @@ export function ProductForm({
                     <button
                       type="button"
                       onClick={() => removeVariant(i)}
-                      className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      className="rounded p-2.5 text-slate-400 hover:bg-red-50 hover:text-red-600 md:p-1.5"
                       aria-label="Supprimer cette variante"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -452,6 +486,7 @@ export function ProductForm({
                 <input
                   id="pf-price"
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   step={100}
                   {...register("priceCents", {
@@ -472,6 +507,7 @@ export function ProductForm({
                 <input
                   id="pf-compare-price"
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   step={100}
                   {...register("compareAtPriceCents", { valueAsNumber: true })}
@@ -492,6 +528,7 @@ export function ProductForm({
               <input
                 id="pf-stock"
                 type="number"
+                inputMode="numeric"
                 min={0}
                 readOnly={hasVariants}
                 {...register("stock", {

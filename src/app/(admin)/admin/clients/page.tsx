@@ -124,7 +124,7 @@ export default function ClientsPage() {
         <div className="text-right">
           <Link
             href={`/admin/clients/${c.id}`}
-            className="rounded px-3 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100"
+            className="inline-block rounded px-3 py-2 md:py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100"
           >
             Voir le profil →
           </Link>

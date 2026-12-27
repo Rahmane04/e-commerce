@@ -10,6 +10,7 @@ import { OrderStatusBadge } from "@/components/admin/ui/status-badge";
 import { toast } from "sonner";
 import Link from "next/link";
 import { ConfirmDialog } from "@/components/admin/ui/confirm-dialog";
+import { ContactButtons } from "@/components/admin/ui/contact-buttons";
 
 function formatFCFA(cents: number) {
   return (cents / 100).toLocaleString("fr-FR") + " F";
@@ -48,7 +49,7 @@ export default function CommandeDetailPage({ params }: { params: Promise<{ id: s
       setStatusNote("");
       loadData();
     } catch (err) {
-      toast.error("Erreur lors de la mise à jour du statut.");
+      toast.error(err instanceof Error ? err.message : "Erreur lors de la mise à jour du statut.");
     }
   };
 
@@ -76,7 +77,20 @@ export default function CommandeDetailPage({ params }: { params: Promise<{ id: s
   }
 
   const nextStatuses = getNextStatuses(order.status);
-  const wpMessage = encodeURIComponent(`Bonjour ${order.customer.fullName}, concernant votre commande ${order.id}...`);
+
+  const statusButtons = nextStatuses.map((status) => (
+    <button
+      key={status}
+      onClick={() => setStatusUpdateTarget(status)}
+      className={`flex-1 rounded-lg px-3 py-3 text-sm font-medium transition-colors sm:flex-none sm:py-1.5 ${
+        status === "annulee"
+          ? "border border-red-200 bg-white text-red-600 hover:bg-red-50"
+          : "bg-slate-900 text-white hover:bg-slate-700"
+      }`}
+    >
+      {status === "annulee" ? "Annuler la commande" : `Passer en ${getStatusLabel(status).toLowerCase()}`}
+    </button>
+  ));
 
   return (
     <div className="flex flex-col gap-6">
@@ -90,7 +104,7 @@ export default function CommandeDetailPage({ params }: { params: Promise<{ id: s
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1 className="text-xl font-semibold text-slate-900">
                 Commande {order.id}
               </h1>
@@ -102,23 +116,9 @@ export default function CommandeDetailPage({ params }: { params: Promise<{ id: s
           </div>
         </div>
         
-        {/* Actions de statut rapides */}
+        {/* Actions de statut — ordinateur (sur téléphone : barre fixée en bas) */}
         {nextStatuses.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            {nextStatuses.map(status => (
-              <button
-                key={status}
-                onClick={() => setStatusUpdateTarget(status)}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                  status === "annulee" 
-                    ? "border border-red-200 text-red-600 hover:bg-red-50" 
-                    : "bg-slate-900 text-white hover:bg-slate-700"
-                }`}
-              >
-                Passer en {getStatusLabel(status).toLowerCase()}
-              </button>
-            ))}
-          </div>
+          <div className="hidden flex-wrap items-center gap-2 sm:flex">{statusButtons}</div>
         )}
       </div>
 
@@ -182,20 +182,15 @@ export default function CommandeDetailPage({ params }: { params: Promise<{ id: s
           </div>
         </div>
 
-        {/* Colonne Latérale: Client */}
-        <div className="flex flex-col gap-6">
+        {/* Colonne Latérale: Client — en premier sur téléphone (c'est ce qu'on cherche en livrant) */}
+        <div className="order-first flex flex-col gap-6 lg:order-none">
           <div className="rounded-lg border border-slate-200 bg-white p-5">
-            <h2 className="mb-4 text-sm font-semibold text-slate-700 flex items-center justify-between">
-              Client
-              <a 
-                href={`https://wa.me/${(order.customer.phone || '').replace(/\D/g, '')}?text=${wpMessage}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-medium text-emerald-600 hover:text-emerald-700 border border-emerald-200 bg-emerald-50 px-2 py-1 rounded"
-              >
-                WhatsApp
-              </a>
-            </h2>
+            <h2 className="mb-4 text-sm font-semibold text-slate-700">Client</h2>
+            <ContactButtons
+              phone={order.customer.phone}
+              whatsappMessage={`Bonjour ${order.customer.fullName}, concernant votre commande ${order.id}...`}
+              className="mb-4"
+            />
             <div className="flex flex-col gap-4 text-sm">
               <div>
                 <p className="font-medium text-slate-900">{order.customer.fullName}</p>
@@ -239,9 +234,25 @@ export default function CommandeDetailPage({ params }: { params: Promise<{ id: s
         </div>
       </div>
 
+      {/* Actions de statut — téléphone : barre fixée en bas, à portée de pouce */}
+      {nextStatuses.length > 0 && (
+        <>
+          {/* Réserve la place de la barre pour ne pas masquer le bas de la page */}
+          <div aria-hidden className="h-16 sm:hidden" />
+          <div className="fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-slate-200 bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden">
+            {statusButtons}
+          </div>
+        </>
+      )}
+
       <ConfirmDialog
         open={!!statusUpdateTarget}
-        onOpenChange={(open) => !open && setStatusUpdateTarget(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setStatusUpdateTarget(null);
+            setStatusNote("");
+          }
+        }}
         title={`Changer le statut : ${statusUpdateTarget ? getStatusLabel(statusUpdateTarget) : ''}`}
         description="Confirmez-vous ce changement de statut pour la commande ?"
         confirmLabel="Confirmer"

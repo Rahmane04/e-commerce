@@ -8,6 +8,7 @@ import { Customer } from "@/domain/customer/customer";
 import { Order } from "@/domain/order/order";
 import { OrderStatusBadge } from "@/components/admin/ui/status-badge";
 import Link from "next/link";
+import { ContactButtons } from "@/components/admin/ui/contact-buttons";
 
 function formatFCFA(cents: number) {
   return (cents / 100).toLocaleString("fr-FR") + " F";
@@ -95,7 +96,6 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
     );
   }
 
-  const wpMessage = encodeURIComponent(`Bonjour ${profile.fullName}, ici Lingère Bi By Dié Dié. `);
 
   return (
     <div className="flex flex-col gap-6">
@@ -119,22 +119,17 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
         {/* Colonne latérale: Profil & Coordonnées */}
         <div className="flex flex-col gap-6">
           <div className="rounded-lg border border-slate-200 bg-white p-5">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-lg font-bold text-slate-600 border border-slate-200">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-lg font-bold text-slate-600 border border-slate-200">
                 {profile.fullName.charAt(0).toUpperCase()}
               </div>
-              <div>
-                <h2 className="text-lg font-semibold text-slate-900">{profile.fullName}</h2>
-                <a 
-                  href={`https://wa.me/${(profile.phone || '').replace(/\D/g, '')}?text=${wpMessage}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-1 inline-flex text-xs font-medium text-emerald-600 hover:text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200"
-                >
-                  Contacter via WhatsApp
-                </a>
-              </div>
+              <h2 className="min-w-0 text-lg font-semibold text-slate-900">{profile.fullName}</h2>
             </div>
+            <ContactButtons
+              phone={profile.phone}
+              whatsappMessage={`Bonjour ${profile.fullName}, ici Lingère Bi By Dié Dié. `}
+              className="mb-6"
+            />
 
             <div className="flex flex-col gap-4 text-sm">
               <div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, Filter, ImageOff, Package } from "lucide-react";
 import { productRepository } from "@/infrastructure/repositories/api-product-repository";
@@ -151,7 +151,73 @@ export default function ProduitsPage() {
       ),
     },
   ];
-    const handleTogglePublish = async (p: Product) => {
+  const renderMobileCard = (p: Product) => (
+    <div className="flex flex-col gap-3">
+      <Link href={`/admin/produits/${p.id}/modifier`} className="flex items-start gap-3">
+        <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-md bg-slate-100">
+          {p.images[0] ? (
+            <Image
+              src={p.images[0].url}
+              alt={p.images[0].alt}
+              fill
+              className="object-cover"
+              sizes="64px"
+            />
+          ) : (
+            <ImageOff className="h-full w-full p-4 text-slate-300" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="line-clamp-2 font-medium text-slate-900">{p.name}</p>
+          <p className="text-xs text-slate-400">{p.categorySlug}</p>
+          <p className="mt-1 text-sm font-semibold tabular-nums text-slate-900">
+            {formatFCFA(p.priceCents)}
+            {p.compareAtPriceCents && (
+              <span className="ml-2 text-xs font-normal text-slate-400 line-through">
+                {formatFCFA(p.compareAtPriceCents)}
+              </span>
+            )}
+          </p>
+        </div>
+      </Link>
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <ProductStatusBadge status={getProductStatus(p.isPublished, p.stock)} />
+        <span
+          className={
+            p.stock === 0
+              ? "font-semibold text-red-600"
+              : p.stock <= 5
+                ? "font-semibold text-amber-600"
+                : "text-slate-600"
+          }
+        >
+          Stock : {p.stock}
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <button
+          onClick={() => handleTogglePublish(p)}
+          className="rounded-lg border border-slate-200 py-2.5 text-xs font-medium text-slate-700 active:bg-slate-100"
+        >
+          {p.isPublished === false ? "Publier" : "Dépublier"}
+        </button>
+        <Link
+          href={`/admin/produits/${p.id}/modifier`}
+          className="rounded-lg border border-slate-200 py-2.5 text-center text-xs font-medium text-slate-700 active:bg-slate-100"
+        >
+          Modifier
+        </Link>
+        <button
+          onClick={() => setDeleteTarget(p)}
+          className="rounded-lg border border-red-200 py-2.5 text-xs font-medium text-red-600 active:bg-red-50"
+        >
+          Supprimer
+        </button>
+      </div>
+    </div>
+  );
+
+  const handleTogglePublish = async (p: Product) => {
     try {
       if (p.isPublished === false) {
         await productRepository.publish(p.id);
@@ -193,7 +259,8 @@ export default function ProduitsPage() {
           className="flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-700"
         >
           <Plus className="h-4 w-4" />
-          Nouveau produit
+          <span className="hidden sm:inline">Nouveau produit</span>
+          <span className="sm:hidden">Ajouter</span>
         </Link>
       </div>
 
@@ -250,6 +317,7 @@ export default function ProduitsPage() {
           columns={columns as unknown as ColumnDef<Record<string, unknown>>[]}
           getRowKey={(row) => row.id as string}
           pageSize={10}
+          renderMobileCard={renderMobileCard as unknown as (row: Record<string, unknown>) => ReactNode}
         />
       )}
 

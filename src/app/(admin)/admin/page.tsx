@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  ShoppingCart,
   Package,
   TrendingUp,
   AlertTriangle,
@@ -18,7 +17,6 @@ import {
   ResponsiveContainer,
   BarChart,
   Bar,
-  Legend,
 } from "recharts";
 import { StatCard } from "@/components/admin/ui/stat-card";
 import { SkeletonCard } from "@/components/admin/ui/skeleton-table";
@@ -27,52 +25,55 @@ import { productRepository } from "@/infrastructure/repositories/api-product-rep
 import { orderRepository } from "@/infrastructure/repositories/api-order-repository";
 import { Product } from "@/domain/product/product";
 import { Order } from "@/domain/order/order";
+import {
+  countsAsRevenue,
+  dailyRevenue,
+  revenueByCategory,
+  weekOverWeekTrend,
+} from "@/domain/order/order-stats";
 import Link from "next/link";
-
-// Données graphique ventes (mockées)
-const salesData = [
-  { jour: "Lun", ventes: 4200000, commandes: 3 },
-  { jour: "Mar", ventes: 2800000, commandes: 2 },
-  { jour: "Mer", ventes: 5600000, commandes: 4 },
-  { jour: "Jeu", ventes: 3100000, commandes: 3 },
-  { jour: "Ven", ventes: 7200000, commandes: 5 },
-  { jour: "Sam", ventes: 8900000, commandes: 7 },
-  { jour: "Dim", ventes: 6500000, commandes: 5 },
-];
-
-const categoryData = [
-  { catégorie: "Vêtements", ventes: 12500000 },
-  { catégorie: "Lingerie", ventes: 8200000 },
-  { catégorie: "Linge maison", ventes: 9800000 },
-  { catégorie: "Encens", ventes: 4100000 },
-  { catégorie: "Accessoires", ventes: 6300000 },
-];
 
 function formatFCFA(cents: number) {
   return (cents / 100).toLocaleString("fr-FR") + " FCFA";
 }
 
+/** Graduations d'axe courtes : 7 100 → « 7,1 k », 1 250 000 → « 1,3 M » (en FCFA). */
+function formatAxis(cents: number) {
+  return (cents / 100).toLocaleString("fr-FR", { notation: "compact", maximumFractionDigits: 1 });
+}
+
 export default function AdminDashboardPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [categoryNames, setCategoryNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([productRepository.findAllForAdmin(), orderRepository.findAll()]).then(
-      ([prods, ords]) => {
-        setProducts(prods);
-        setOrders(ords);
-        setLoading(false);
-      },
-    );
+    Promise.all([
+      productRepository.findAllForAdmin(),
+      orderRepository.findAll(),
+      productRepository.findCategories(),
+    ]).then(([prods, ords, cats]) => {
+      setProducts(prods);
+      setOrders(ords);
+      setCategoryNames(Object.fromEntries(cats.map((c) => [c.slug, c.name])));
+      setLoading(false);
+    });
   }, []);
 
   const lowStockProducts = products.filter((p) => p.stock > 0 && p.stock <= 5);
   const outOfStockProducts = products.filter((p) => p.stock === 0);
   const pendingOrders = orders.filter((o) => o.status === "en_attente");
   const totalRevenue = orders
-    .filter((o) => o.status !== "annulee")
+    .filter(countsAsRevenue)
     .reduce((sum, o) => sum + o.totalCents, 0);
+  const trend = weekOverWeekTrend(orders);
+  const salesData = dailyRevenue(orders, 7);
+  const productCategory = new Map(products.map((p) => [p.id, p.categorySlug]));
+  const categoryData = revenueByCategory(orders, (productId) => {
+    const slug = productCategory.get(productId);
+    return slug ? (categoryNames[slug] ?? slug) : undefined;
+  });
   const recentOrders = orders.slice(0, 5);
 
   return (
@@ -87,7 +88,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {loading ? (
           <>
             <SkeletonCard />
@@ -102,7 +103,7 @@ export default function AdminDashboardPage() {
               value={formatFCFA(totalRevenue)}
               icon={TrendingUp}
               accent="success"
-              trend={{ value: 12, label: "vs semaine dernière" }}
+              trend={trend === null ? undefined : { value: trend, label: "vs 7 jours précédents" }}
             />
             <StatCard
               title="Commandes en attente"
@@ -172,20 +173,22 @@ export default function AdminDashboardPage() {
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-              <XAxis dataKey="jour" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
+              <XAxis dataKey="day" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
               <YAxis
                 tick={{ fontSize: 11, fill: "#94a3b8" }}
                 axisLine={false}
                 tickLine={false}
-                tickFormatter={(v) => `${(v / 1000000).toFixed(0)}M`}
+                width={44}
+                allowDecimals={false}
+                tickFormatter={formatAxis}
               />
               <Tooltip
-                formatter={(v: any) => [formatFCFA(v), "Ventes"]}
+                formatter={(v) => [formatFCFA(Number(v)), "Ventes"]}
                 contentStyle={{ fontSize: 12, borderColor: "#e2e8f0" }}
               />
               <Area
                 type="monotone"
-                dataKey="ventes"
+                dataKey="revenueCents"
                 stroke="#475569"
                 strokeWidth={2}
                 fill="url(#colorVentes)"
@@ -199,7 +202,12 @@ export default function AdminDashboardPage() {
           <h2 className="mb-4 text-sm font-semibold text-slate-700">
             Ventes par catégorie
           </h2>
-          <ResponsiveContainer width="100%" height={220}>
+          {categoryData.length === 0 ? (
+            <p className="flex h-[220px] items-center justify-center text-sm text-slate-400">
+              Aucune vente pour le moment
+            </p>
+          ) : (
+          <ResponsiveContainer width="100%" height={Math.max(120, categoryData.length * 40)}>
             <BarChart data={categoryData} layout="vertical" barSize={16}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
               <XAxis
@@ -207,10 +215,11 @@ export default function AdminDashboardPage() {
                 tick={{ fontSize: 11, fill: "#94a3b8" }}
                 axisLine={false}
                 tickLine={false}
-                tickFormatter={(v) => `${(v / 1000000).toFixed(0)}M`}
+                allowDecimals={false}
+                tickFormatter={formatAxis}
               />
               <YAxis
-                dataKey="catégorie"
+                dataKey="category"
                 type="category"
                 width={80}
                 tick={{ fontSize: 11, fill: "#64748b" }}
@@ -218,12 +227,13 @@ export default function AdminDashboardPage() {
                 tickLine={false}
               />
               <Tooltip
-                formatter={(v: any) => [formatFCFA(v), "Ventes"]}
+                formatter={(v) => [formatFCFA(Number(v)), "Ventes"]}
                 contentStyle={{ fontSize: 12, borderColor: "#e2e8f0" }}
               />
-              <Bar dataKey="ventes" fill="#475569" radius={[0, 4, 4, 0]} />
+              <Bar dataKey="revenueCents" fill="#475569" radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>
+          )}
         </div>
       </div>
 
@@ -260,13 +270,13 @@ export default function AdminDashboardPage() {
                 href={`/admin/commandes/${order.id}`}
                 className="flex items-center gap-4 px-5 py-3 transition-colors hover:bg-slate-50"
               >
-                <span className="min-w-[5rem] font-mono text-xs text-slate-500">
+                <span className="hidden min-w-[5rem] font-mono text-xs text-slate-500 sm:inline">
                   {order.id}
                 </span>
                 <span className="flex-1 truncate text-sm font-medium text-slate-900">
                   {order.customer.fullName}
                 </span>
-                <span className="text-sm text-slate-500">
+                <span className="whitespace-nowrap text-sm tabular-nums text-slate-500">
                   {formatFCFA(order.totalCents)}
                 </span>
                 <OrderStatusBadge status={order.status} />
