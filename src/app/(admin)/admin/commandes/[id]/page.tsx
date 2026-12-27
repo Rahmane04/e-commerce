@@ -2,7 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, MapPin, Phone, Mail, FileText, CheckCircle2, MessageCircle } from "lucide-react";
+import { ArrowLeft, MapPin, Phone, Mail, FileText, CheckCircle2 } from "lucide-react";
 import { orderRepository } from "@/infrastructure/repositories/api-order-repository";
 import { getOrderById, updateOrderStatus } from "@/application/admin/order-admin-use-cases";
 import { Order, OrderStatus, getNextStatuses, getStatusLabel } from "@/domain/order/order";
@@ -10,7 +10,7 @@ import { OrderStatusBadge } from "@/components/admin/ui/status-badge";
 import { toast } from "sonner";
 import Link from "next/link";
 import { ConfirmDialog } from "@/components/admin/ui/confirm-dialog";
-import { normalizeSenegalPhone } from "@/domain/customer/phone";
+import { ContactButtons } from "@/components/admin/ui/contact-buttons";
 
 function formatFCFA(cents: number) {
   return (cents / 100).toLocaleString("fr-FR") + " F";
@@ -77,10 +77,6 @@ export default function CommandeDetailPage({ params }: { params: Promise<{ id: s
   }
 
   const nextStatuses = getNextStatuses(order.status);
-  const wpMessage = encodeURIComponent(`Bonjour ${order.customer.fullName}, concernant votre commande ${order.id}...`);
-  // Les numéros sont normalisés en +221… à la commande ; repli sur les chiffres bruts pour les anciennes commandes.
-  const phoneE164 = normalizeSenegalPhone(order.customer.phone || "") ?? (order.customer.phone || "");
-  const phoneDigits = phoneE164.replace(/\D/g, "");
 
   const statusButtons = nextStatuses.map((status) => (
     <button
@@ -190,26 +186,11 @@ export default function CommandeDetailPage({ params }: { params: Promise<{ id: s
         <div className="order-first flex flex-col gap-6 lg:order-none">
           <div className="rounded-lg border border-slate-200 bg-white p-5">
             <h2 className="mb-4 text-sm font-semibold text-slate-700">Client</h2>
-            {phoneDigits && (
-              <div className="mb-4 grid grid-cols-2 gap-2">
-                <a
-                  href={`tel:${phoneE164}`}
-                  className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 active:bg-slate-100"
-                >
-                  <Phone className="h-4 w-4" />
-                  Appeler
-                </a>
-                <a
-                  href={`https://wa.me/${phoneDigits}?text=${wpMessage}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 py-2.5 text-sm font-medium text-emerald-700 hover:bg-emerald-100"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  WhatsApp
-                </a>
-              </div>
-            )}
+            <ContactButtons
+              phone={order.customer.phone}
+              whatsappMessage={`Bonjour ${order.customer.fullName}, concernant votre commande ${order.id}...`}
+              className="mb-4"
+            />
             <div className="flex flex-col gap-4 text-sm">
               <div>
                 <p className="font-medium text-slate-900">{order.customer.fullName}</p>

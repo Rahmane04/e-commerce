@@ -173,7 +173,7 @@ export function ProductForm({
     return onSubmit(data);
   };
 
-  const inputClass = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-100";
+  const inputClass = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-100";
   const labelClass = "block text-sm font-medium text-slate-700";
 
   return (
@@ -380,14 +380,14 @@ export function ProductForm({
               <p className="text-xs text-slate-400">Aucune variante — stock global uniquement.</p>
             ) : (
               <div className="flex flex-col gap-2">
-                <div className="grid grid-cols-4 gap-2 text-xs font-medium text-slate-500">
+                <div className="grid grid-cols-[1fr_1fr_4.5rem_2.5rem] gap-2 text-xs font-medium text-slate-500">
                   <span>Type</span>
                   <span>Valeur</span>
                   <span>Stock</span>
                   <span />
                 </div>
                 {variantFields.map((field, i) => (
-                  <div key={field.id} className="grid grid-cols-4 items-start gap-2">
+                  <div key={field.id} className="grid grid-cols-[1fr_1fr_4.5rem_2.5rem] items-start gap-2">
                     <div>
                       <input
                         type="text"
@@ -410,6 +410,7 @@ export function ProductForm({
                     </div>
                     <input
                       type="number"
+                      inputMode="numeric"
                       min={0}
                       {...register(`variants.${i}.stock`, { valueAsNumber: true })}
                       className={cn(inputClass)}
@@ -418,7 +419,7 @@ export function ProductForm({
                     <button
                       type="button"
                       onClick={() => removeVariant(i)}
-                      className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      className="rounded p-2.5 text-slate-400 hover:bg-red-50 hover:text-red-600 md:p-1.5"
                       aria-label="Supprimer cette variante"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -485,6 +486,7 @@ export function ProductForm({
                 <input
                   id="pf-price"
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   step={100}
                   {...register("priceCents", {
@@ -505,6 +507,7 @@ export function ProductForm({
                 <input
                   id="pf-compare-price"
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   step={100}
                   {...register("compareAtPriceCents", { valueAsNumber: true })}
@@ -525,6 +528,7 @@ export function ProductForm({
               <input
                 id="pf-stock"
                 type="number"
+                inputMode="numeric"
                 min={0}
                 readOnly={hasVariants}
                 {...register("stock", {

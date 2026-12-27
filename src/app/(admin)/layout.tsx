@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { Toaster } from "sonner";
 import { AdminSidebar } from "@/components/admin/layout/admin-sidebar";
@@ -17,10 +17,17 @@ export const metadata: Metadata = {
     default: "Administration — Lingère Bi By Dié Dié",
     template: "%s — Admin",
   },
+  // Admin installable sur l'écran d'accueil (Android : menu ⋮ → « Installer l'application »)
+  manifest: "/admin-app/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Admin LB", statusBarStyle: "default" },
   robots: {
     index: false,
     follow: false,
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
 };
 
 export default function AdminLayout({

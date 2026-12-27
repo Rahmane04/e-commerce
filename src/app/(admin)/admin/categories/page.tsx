@@ -28,11 +28,33 @@ export default function CategoriesPage() {
     setLoading(false);
   };
 
+  // Chargement initial (supprimé par erreur le 01/11 : la page restait sur le squelette).
+  // setState dans le .then() et non directement dans l'effet : c'est ce qu'attend la règle react-hooks.
+  useEffect(() => {
+    let cancelled = false;
+    productRepository.findCategories().then((cats) => {
+      if (cancelled) return;
+      setCategories(cats);
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
     const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCatName.trim()) return;
-    const slug = newCatSlug.trim() || newCatName.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+    const slug =
+      newCatSlug.trim() ||
+      newCatName
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "") // « Épices » → « Epices » au lieu de « pices »
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, "-")
+        .replace(/[^a-z0-9-]/g, "")
+        .replace(/-+/g, "-");
     try {
       await productRepository.createCategory({
         slug,
@@ -63,7 +85,11 @@ export default function CategoriesPage() {
     }
   };
 
-    const openEdit = (cat: Category) => {
+  /** Les formulaires s'affichent en haut de page : sur téléphone, on y remonte pour qu'ils soient visibles. */
+  const scrollToTop = () =>
+    document.getElementById("admin-main")?.scrollTo({ top: 0, behavior: "smooth" });
+
+  const openEdit = (cat: Category) => {
     setEditTarget(cat);
     setEditName(cat.name);
     setEditDesc(cat.description ?? "");
@@ -113,11 +139,11 @@ export default function CategoriesPage() {
     }
   };
 
-  const inputClass = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-slate-400 focus:outline-none";
+  const inputClass = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-slate-400 focus:outline-none";
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-slate-900">Catégories</h1>
           <p className="mt-0.5 text-sm text-slate-500">
@@ -129,7 +155,8 @@ export default function CategoriesPage() {
           className="flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-700"
         >
           <Plus className="h-4 w-4" />
-          Nouvelle catégorie
+          <span className="hidden sm:inline">Nouvelle catégorie</span>
+          <span className="sm:hidden">Ajouter</span>
         </button>
       </div>
 
@@ -231,13 +258,13 @@ export default function CategoriesPage() {
       ) : (
         <div className="rounded-lg border border-slate-200 bg-white divide-y divide-slate-100">
           {categories.map((cat, index) => (
-            <div key={cat.slug} className="flex items-start gap-4 px-5 py-4">
+            <div key={cat.slug} className="flex items-start gap-2 px-3 py-4 md:gap-4 md:px-5">
               {/* Ordre */}
               <div className="flex flex-col gap-0.5">
                 <button
                   onClick={() => moveCategory(index, "up")}
                   disabled={index === 0}
-                  className="rounded p-0.5 text-slate-300 hover:text-slate-600 disabled:opacity-20"
+                  className="rounded p-2 text-slate-400 hover:text-slate-600 disabled:opacity-20 md:p-0.5 md:text-slate-300"
                   aria-label="Monter"
                 >
                   <ChevronUp className="h-3.5 w-3.5" />
@@ -245,7 +272,7 @@ export default function CategoriesPage() {
                 <button
                   onClick={() => moveCategory(index, "down")}
                   disabled={index === categories.length - 1}
-                  className="rounded p-0.5 text-slate-300 hover:text-slate-600 disabled:opacity-20"
+                  className="rounded p-2 text-slate-400 hover:text-slate-600 disabled:opacity-20 md:p-0.5 md:text-slate-300"
                   aria-label="Descendre"
                 >
                   <ChevronDown className="h-3.5 w-3.5" />
@@ -253,7 +280,7 @@ export default function CategoriesPage() {
               </div>
 
               {/* Infos */}
-              <div className="flex-1">
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-slate-900">{cat.name}</p>
                 <p className="text-xs text-slate-400">/{cat.slug}</p>
                 {cat.description && (
@@ -270,7 +297,7 @@ export default function CategoriesPage() {
                       <button
                         type="button"
                         onClick={() => setDeleteSubTarget({ slug: sub.slug, name: sub.name })}
-                        className="rounded-full text-slate-400 hover:text-red-600"
+                        className="-my-1 -mr-1.5 rounded-full px-1.5 py-1 text-slate-400 hover:text-red-600"
                         aria-label={`Supprimer la sous-catégorie ${sub.name}`}
                       >
                         ×
@@ -279,8 +306,8 @@ export default function CategoriesPage() {
                   ))}
                   <button
                     type="button"
-                    onClick={() => { setParentForNew(cat); setShowForm(true); }}
-                    className="rounded-full border border-dashed border-slate-300 px-2.5 py-0.5 text-xs text-slate-500 hover:bg-slate-50"
+                    onClick={() => { setParentForNew(cat); setShowForm(true); scrollToTop(); }}
+                    className="rounded-full border border-dashed border-slate-300 px-2.5 py-1.5 text-xs text-slate-500 hover:bg-slate-50 md:py-0.5"
                   >
                     + sous-catégorie
                   </button>
@@ -288,17 +315,17 @@ export default function CategoriesPage() {
               </div>
 
               {/* Actions */}
-              <div className="flex items-center gap-1">
+              <div className="flex flex-col items-center gap-1 sm:flex-row">
                 <button
-                  onClick={() => setEditTarget(cat)}
-                  className="rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                  onClick={() => { openEdit(cat); scrollToTop(); }}
+                  className="rounded p-2.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 md:p-1.5"
                   aria-label={`Modifier ${cat.name}`}
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
                 <button
                   onClick={() => setDeleteTarget(cat)}
-                  className="rounded p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                  className="rounded p-2.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 md:p-1.5"
                   aria-label={`Supprimer ${cat.name}`}
                 >
                   <Trash2 className="h-4 w-4" />
